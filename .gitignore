@@ -1,0 +1,42 @@
+# OS/editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+
+# Logs/temp
+*.log
+*.tmp
+*.temp
+.cache/
+tmp/
+temp/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Node
+node_modules/
+
+# Build/dist
+dist/
+build/
+coverage/
+
+# Genesis orchestrator local runtime state (not part of the distributable skill).
+# This also covers the original build plan at .genesis/plan.md — kept local,
+# never distributed.
+.genesis/
+
+# Original build plan, anywhere it might be copied — local only, not distributed.
+plan.md
+**/plan.md
+
+# Agent IDE local config (not part of the distributable skill)
+.cursor/
+.claude/
