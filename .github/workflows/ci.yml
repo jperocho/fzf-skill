@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Shell syntax + lint
+        run: |
+          bash -n install.sh
+          bash -n skills/fzf-skill/scripts/fzf-find.sh
+          shellcheck install.sh skills/fzf-skill/scripts/fzf-find.sh
+
+      - name: Install fzf (so the smoke test actually runs, not skips)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fzf
+          fzf --version
+
+      - name: Wrapper smoke test
+        run: |
+          bash skills/fzf-skill/tests/test_fzf_find.sh
+
+      - name: Version sync across files
+        run: |
+          set -euo pipefail
+          v="$(grep -m1 '^version:' skills/fzf-skill/SKILL.md | awk '{print $2}')"
+          echo "SKILL.md version: $v"
+          fail=0
+          check() { grep -q "$1" "$2" || { echo "MISMATCH: '$1' not in $2"; fail=1; }; }
+          check "version-${v}-blue.svg"        README.md
+          check "Current version: \`v${v}\`"   README.md
+          check "fzf-skill/v${v}/install.sh"   README.md
+          check "DEFAULT_REF=\"v${v}\""        install.sh
+          check "## \[${v}\]"                  CHANGELOG.md
+          if [ "$fail" -ne 0 ]; then
+            echo "Version sync FAILED — all files must reference v${v}"
+            exit 1
+          fi
+          echo "Version sync OK (v${v})"
+
+      - name: No orphaned version strings
+        run: |
+          set -euo pipefail
+          v="$(grep -m1 '^version:' skills/fzf-skill/SKILL.md | awk '{print $2}')"
+          # These files must reference ONLY the current version. CHANGELOG.md is
+          # excluded: it is the release history and lists every past version.
+          files="skills/fzf-skill/SKILL.md README.md install.sh skills/fzf-skill/commands/fzf.md"
+          orphans="$(grep -noE 'v?[0-9]+\.[0-9]+\.[0-9]+' $files \
+            | grep -vE ":v?${v//./\\.}\$" || true)"
+          if [ -n "$orphans" ]; then
+            echo "Orphaned version strings found (these files must reference only v${v}):"
+            echo "$orphans"
+            exit 1
+          fi
+          echo "No orphaned version strings (all references == v${v})"
